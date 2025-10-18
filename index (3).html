@@ -1,0 +1,118 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="logo">AI<span>Hub</span></div>
+        <div class="header-actions">
+            <button class="explore-btn">Explore</button>
+            <button class="upload-btn" onclick="showUploadPopup()">Upload Agent</button>
+            <div class="creator">CreatorCassie</div>
+        </div>
+    </header>
+    <main>
+        <h1>Explore AI Agents</h1>
+        <p>Discover, share, and collaborate on AI workflows from the community.</p>
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Search agents by name, description, or tag..." onkeyup="searchAgents()">
+            <select id="filterSelect" onchange="filterAgents()">
+                <option value="all">All</option>
+                <option value="most-starred">Most Starred</option>
+                <option value="social media">Social Media</option>
+                <option value="automation">Automation</option>
+                <option value="email">Email</option>
+                <option value="marketing">Marketing</option>
+            </select>
+        </div>
+        <div class="agents-grid" id="agentsGrid">
+            <div class="agent-card" onclick="showDetails('CreatorCassie', 'Social Media Post Scheduler', 'Automatically schedules and posts content to Twitter and LinkedIn from a Google Sheet.', ['social media', 'automation', 'content'], 310, 45, 5800)">
+                <div class="agent-icon">👩‍🎨</div>
+                <div class="agent-name">CreatorCassie</div>
+                <div class="agent-title">Social Media Post Scheduler</div>
+                <p>Automatically schedules and posts content to Twitter and LinkedIn from a Google Sheet.</p>
+                <div class="agent-tags">
+                    <span>social media</span>
+                    <span>automation</span>
+                    <span>content</span>
+                </div>
+                <div class="agent-stats">
+                    <span>⭐ 310</span>
+                    <span>👀 45</span>
+                    <span>🔗 5800</span>
+                </div>
+            </div>
+            <div class="agent-card" onclick="showDetails('BuilderBen', 'Email Automation Workflow', 'Powerful n8n workflow to automate your email campaigns and follow-ups.', ['email', 'automation', 'marketing'], 125, 32, 2300)">
+                <div class="agent-icon">👷‍♂️</div>
+                <div class="agent-name">BuilderBen</div>
+                <div class="agent-title">Email Automation Workflow</div>
+                <p>Powerful n8n workflow to automate your email campaigns and follow-ups.</p>
+                <div class="agent-tags">
+                    <span>email</span>
+                    <span>automation</span>
+                    <span>marketing</span>
+                </div>
+                <div class="agent-stats">
+                    <span>⭐ 125</span>
+                    <span>👀 32</span>
+                    <span>🔗 2300</span>
+                </div>
+            </div>
+        </div>
+        <div id="detailsPopup" class="details-popup" style="display: none;">
+            <div class="details-content">
+                <h2 id="detailName"></h2>
+                <h3 id="detailTitle"></h3>
+                <p id="detailDescription"></p>
+                <div class="detail-tags" id="detailTags"></div>
+                <div class="detail-stats" id="detailStats"></div>
+                <button onclick="hideDetails()">Close</button>
+            </div>
+        </div>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>
